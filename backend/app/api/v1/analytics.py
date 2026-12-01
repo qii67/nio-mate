@@ -7,13 +7,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.schemas import (
     CostPerKmSummary,
+    NopDrivingResponse,
     StationHistoryComparisonResponse,
     StationTariffComparisonResponse,
+    SwapHabitsResponse,
+    TripsSummaryResponse,
+    VehicleLiveStatusOut,
 )
 from app.services.analytics import (
     get_cheapest_stations_from_orders,
     get_cheapest_stations_from_tariffs,
     get_cost_per_km_summary,
+    get_nop_and_driving,
+    get_swap_habits,
+    get_trips_summary,
+    get_vehicle_live_status,
 )
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
@@ -71,4 +79,40 @@ async def cheapest_stations_tariffs(
         estimated_kwh=estimated_kwh,
         favorite_only=favorite_only,
         city=city,
+    )
+
+
+@router.get("/vehicle-status", response_model=VehicleLiveStatusOut)
+async def vehicle_live_status(db: AsyncSession = Depends(get_db)) -> VehicleLiveStatusOut:
+    return await get_vehicle_live_status(db=db)
+
+
+@router.get("/swap-habits", response_model=SwapHabitsResponse)
+async def swap_habits(db: AsyncSession = Depends(get_db)) -> SwapHabitsResponse:
+    return await get_swap_habits(db=db)
+
+
+@router.get("/nop-and-driving", response_model=NopDrivingResponse)
+async def nop_and_driving(
+    start_month: Optional[str] = Query(default=None),
+    end_month: Optional[str] = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> NopDrivingResponse:
+    return await get_nop_and_driving(db=db, start_month=start_month, end_month=end_month)
+
+
+@router.get("/trips", response_model=TripsSummaryResponse)
+async def trips_summary(
+    month: Optional[str] = Query(default=None),
+    city: Optional[str] = Query(default=None),
+    min_distance_km: float = Query(default=0.0, ge=0.0),
+    limit: int = Query(default=100, ge=1, le=500),
+    db: AsyncSession = Depends(get_db),
+) -> TripsSummaryResponse:
+    return await get_trips_summary(
+        db=db,
+        month=month,
+        city=city,
+        min_distance_km=min_distance_km,
+        limit=limit,
     )

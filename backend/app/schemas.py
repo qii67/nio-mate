@@ -172,6 +172,8 @@ class MonthlyCostPoint(BaseModel):
     saved_amount: float
     original_cost_per_km: Optional[float] = None
     actual_cost_per_km: Optional[float] = None
+    avg_kwh_per_100km: Optional[float] = None
+    avg_outside_temp: Optional[float] = None
 
 
 class CostPerKmSummary(BaseModel):
@@ -242,6 +244,120 @@ class StationTariffComparisonResponse(BaseModel):
     estimated_kwh: float
     cheapest: Optional[StationTariffRankItem] = None
     stations: list[StationTariffRankItem] = Field(default_factory=list)
+
+
+class VehicleLiveStatusOut(BaseModel):
+    vehicle_name: Optional[str] = None
+    vehicle_model: Optional[str] = None
+    vehicle_platform: Optional[str] = None
+    vehicle_image_url: Optional[str] = None
+    ownership_days: Optional[int] = None
+    odometer_km: float
+    soc_percent: Optional[float] = None
+    remaining_range_km: Optional[float] = None
+    remaining_actual_range_km: Optional[float] = None
+    last_synced_at: Optional[datetime] = None
+    vampire_drain_pct_per_day: Optional[float] = None
+    inside_temp: Optional[float] = None
+    outside_temp: Optional[float] = None
+    ac_on: Optional[bool] = None
+    locked: Optional[bool] = None
+    all_doors_closed: Optional[bool] = None
+    all_windows_closed: Optional[bool] = None
+    connected: Optional[bool] = None
+    defender_mode: Optional[bool] = None
+    fota_version: Optional[str] = None
+    tyre_fl: Optional[float] = None
+    tyre_fr: Optional[float] = None
+    tyre_rl: Optional[float] = None
+    tyre_rr: Optional[float] = None
+    cached_journey_months: int = 0
+    cached_report_months: int = 0
+    total_trips: int = 0
+    total_orders: int = 0
+
+
+class TopSwapStationItem(BaseModel):
+    station_name: str
+    order_count: int
+    total_amount: float
+    avg_amount: float
+
+
+class HourlySwapBucket(BaseModel):
+    hour: int
+    label: str
+    count: int
+    total_amount: float
+
+
+class SwapHabitsResponse(BaseModel):
+    total_orders: int
+    avg_km_per_swap: Optional[float] = None
+    top_stations: list[TopSwapStationItem] = Field(default_factory=list)
+    hourly_distribution: list[HourlySwapBucket] = Field(default_factory=list)
+
+
+class MonthlyNopPoint(BaseModel):
+    month: str
+    total_mileage: float
+    nop_mileage: float
+    nop_freeway_mileage: float
+    nop_urban_mileage: float
+    nop_ratio_pct: float
+    zero_touch_trip_count: int
+    rapid_acceleration: int
+    rapid_deceleration: int
+    rapid_swerve: int
+    avg_kilo_energy: Optional[float] = None
+    avg_outside_temp: Optional[float] = None
+
+
+class NopDrivingResponse(BaseModel):
+    total_mileage: float
+    total_nop_mileage: float
+    nop_ratio_pct: float
+    nop_freeway_mileage: float
+    nop_urban_mileage: float
+    zero_touch_trips: int
+    rapid_events_total: int
+    monthly: list[MonthlyNopPoint] = Field(default_factory=list)
+
+
+class VisitedCityItem(BaseModel):
+    city: str
+    trip_count: int
+    total_km: float
+    last_visited: datetime
+
+
+class JourneyTripOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    trip_id: str
+    month: str
+    start_time: datetime
+    end_time: datetime
+    distance_km: float
+    duration_min: float
+    avg_speed: float
+    max_speed: float
+    start_city: str
+    start_address: str
+    end_city: str
+    end_address: str
+    rapid_acceleration: int
+    rapid_deceleration: int
+    rapid_swerve: int
+
+
+class TripsSummaryResponse(BaseModel):
+    total_trips: int
+    total_cities: int
+    available_months: list[str] = Field(default_factory=list)
+    cities: list[VisitedCityItem] = Field(default_factory=list)
+    trips: list[JourneyTripOut] = Field(default_factory=list)
 
 
 # ---------- Sync & Import ----------

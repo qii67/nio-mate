@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f1b33" />
+      <stop offset="100%" stop-color="#060c18" />
+    </linearGradient>
+    <radialGradient id="glow" cx="32" cy="18" r="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="horizon" x1="12" y1="24" x2="52" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <linearGradient id="road" x1="32" y1="30" x2="32" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle background -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" />
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#glow)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.5" />
+
+  <!-- Subtle gauge track -->
+  <path
+    d="M14 29 A21 21 0 0 1 50 29"
+    stroke="#1e293b"
+    stroke-width="4.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Horizon / Sky Telemetry Arc -->
+  <path
+    d="M14 29 A21 21 0 0 1 50 29"
+    stroke="url(#horizon)"
+    stroke-width="4.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Road Chevron pointing toward horizon -->
+  <path
+    d="M17 47 L32 33.5 L47 47"
+    stroke="url(#road)"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Subtle energy/telemetry beacon -->
+  <circle cx="32" cy="45.5" r="2.6" fill="#22d3ee" />
+</svg>

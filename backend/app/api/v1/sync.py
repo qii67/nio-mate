@@ -15,11 +15,14 @@ from app.schemas import (
     VehicleOut,
 )
 from app.services.nio_sync import (
-    extract_nio_credentials_from_har,
+    extract_from_har,
     get_or_create_sync_config,
     mask_url,
+    sync_journey_history_now,
     sync_orders_now,
     sync_vehicle_now,
+    upsert_swap_orders,
+    upsert_vehicle_profile,
 )
 from app.services.seed import clear_business_data, seed_demo_data
 
@@ -79,18 +82,59 @@ async def import_har(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"无效的 HAR JSON 文件: {exc}")
 
-    extracted, result = extract_nio_credentials_from_har(har_json)
-    if extracted:
+    bundle = extract_from_har(har_json)
+    creds = bundle.credentials
+    result = HarExtractResult(
+        found_vehicle_api=bundle.found_vehicle_api,
+        found_order_api=bundle.found_order_api,
+        vehicle_api_url_masked=mask_url(creds.vehicle_api_url),
+        order_api_url_masked=mask_url(creds.order_api_url),
+        message=bundle.message,
+    )
+
+    extracted_count = 0
+    if bundle.found_vehicle_api or bundle.found_order_api:
         cfg = await get_or_create_sync_config(db)
-        for k, v in extracted.items():
-            setattr(cfg, k, v)
+        if creds.vehicle_api_url:
+            cfg.vehicle_api_url = creds.vehicle_api_url
+            extracted_count += 1
+        if creds.access_token:
+            cfg.vehicle_access_token = creds.access_token
+            extracted_count += 1
+        if creds.order_api_url:
+            cfg.order_api_url = creds.order_api_url
+            extracted_count += 1
+        if creds.order_access_token:
+            cfg.order_access_token = creds.order_access_token
+            extracted_count += 1
         cfg.updated_at = datetime.now()
+
+    if bundle.vehicle_profile:
+        await upsert_vehicle_profile(db, bundle.vehicle_profile)
+
+    imported_orders = 0
+    if bundle.offline_orders:
+        imported_orders = await upsert_swap_orders(db, bundle.offline_orders, source="har_import")
+        result.message = f"{result.message} 并直接导入了 HAR 中的 {imported_orders} 笔换电订单。"
+
+    synced_months = 0
+    if bundle.found_journey_api and creds.access_token:
+        try:
+            synced_months, total_km = await sync_journey_history_now(
+                db, creds.journey_api_url, creds.access_token
+            )
+            if synced_months > 0:
+                result.message = f"{result.message} 同时回溯了 {synced_months} 个月历史行程（累计 {total_km:.1f} km）。"
+        except Exception:
+            pass
+
+    if extracted_count > 0 or imported_orders > 0 or synced_months > 0:
         db.add(
             SyncLog(
                 sync_type="har_import",
                 status="success",
                 message=result.message,
-                records_affected=len(extracted),
+                records_affected=extracted_count + imported_orders + synced_months,
             )
         )
         await db.commit()

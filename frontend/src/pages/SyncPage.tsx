@@ -9,26 +9,34 @@ import {
   Trash2,
 } from 'lucide-react';
 import { api } from '../api/client';
-import type { SyncConfig, SyncLog } from '../types/api';
+import type { SyncConfig, SyncLog, VehicleLiveStatus } from '../types/api';
 
 export function SyncPage() {
   const [config, setConfig] = useState<SyncConfig | null>(null);
   const [logs, setLogs] = useState<SyncLog[]>([]);
+  const [liveStatus, setLiveStatus] = useState<VehicleLiveStatus | null>(null);
   const [notice, setNotice] = useState('');
+  const [pendingDangerAction, setPendingDangerAction] = useState<'seed' | 'clear' | null>(null);
+  const [dangerBusy, setDangerBusy] = useState(false);
   const harRef = useRef<HTMLInputElement>(null);
 
   const [vehicleUrl, setVehicleUrl] = useState('');
   const [vehicleToken, setVehicleToken] = useState('');
   const [orderUrl, setOrderUrl] = useState('');
   const [orderToken, setOrderToken] = useState('');
-  const [pollDay, setPollDay] = useState(30);
-  const [pollNight, setPollNight] = useState(60);
+  const [pollDay, setPollDay] = useState(60);
+  const [pollNight, setPollNight] = useState(120);
   const [enabled, setEnabled] = useState(false);
 
   async function loadAll() {
-    const [cfg, logList] = await Promise.all([api.getSyncConfig(), api.listSyncLogs()]);
+    const [cfg, logList, st] = await Promise.all([
+      api.getSyncConfig(),
+      api.listSyncLogs(),
+      api.getVehicleStatus(),
+    ]);
     setConfig(cfg);
     setLogs(logList);
+    setLiveStatus(st);
     setPollDay(cfg.poll_day_minutes);
     setPollNight(cfg.poll_night_minutes);
     setEnabled(cfg.enabled);
@@ -74,17 +82,22 @@ export function SyncPage() {
     await loadAll();
   }
 
-  async function handleSeedDemo() {
-    await api.seedDemo();
-    setNotice('已重置并加载 90 天 NIO ES6 演示数据！');
-    await loadAll();
-  }
-
-  async function handleClearDemo() {
-    if (!confirm('确认清空全部车辆、换电站、分时电价和换电订单数据吗？（同步配置不受影响）')) return;
-    await api.clearDemo();
-    setNotice('已清空所有业务数据，你可以开始录入或同步真实数据。');
-    await loadAll();
+  async function executeDangerAction() {
+    if (!pendingDangerAction) return;
+    setDangerBusy(true);
+    try {
+      if (pendingDangerAction === 'seed') {
+        await api.seedDemo();
+        setNotice('已重置现有业务数据并加载 90 天 NIO 演示数据。');
+      } else {
+        await api.clearDemo();
+        setNotice('已清空所有业务数据，你可以重新导入 HAR 或同步真实数据。');
+      }
+      setPendingDangerAction(null);
+      await loadAll();
+    } finally {
+      setDangerBusy(false);
+    }
   }
 
   return (
@@ -96,9 +109,73 @@ export function SyncPage() {
         </p>
       </div>
 
+      {/* Prominent Security & Privacy Notice at the very top */}
+      <div className="rounded-2xl border-2 border-amber-500/50 bg-gradient-to-r from-amber-950/60 via-rose-950/30 to-slate-900/90 p-5 shadow-lg shadow-amber-950/20">
+        <div className="flex items-start gap-3.5">
+          <div className="rounded-xl bg-amber-500/20 p-2.5 text-amber-300 ring-1 ring-amber-400/40">
+            <ShieldAlert className="h-6 w-6" />
+          </div>
+          <div className="space-y-2 text-xs leading-relaxed text-amber-100/90">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-bold text-amber-300">重要安全与隐私提示（使用前必读）</h2>
+              <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-200">
+                仅限个人本地 / 内网自托管
+              </span>
+            </div>
+            <ul className="list-disc space-y-1 pl-4 text-amber-100/85">
+              <li>
+                <strong className="text-white">Bearer Token 等同于你的蔚来 App 登录凭证</strong>
+                ：nio-mate 仅做只读查询，但切勿将本服务直接暴露到公网。
+              </li>
+              <li>
+                <strong className="text-white">HAR 文件仅内存解析，用完请立即删除</strong>
+                ：上传的 <code className="rounded bg-slate-950/70 px-1 text-amber-200">.har</code> 不会落盘保存，导入成功后请务必立刻删除你电脑下载目录中的原始抓包文件。
+              </li>
+              <li>
+                <strong className="text-white">本地数据库妥善保管</strong>
+                ：凭证与用车数据存储在本地 <code className="rounded bg-slate-950/70 px-1 text-amber-200">data/nio_mate.db</code>，请勿分享给他人或提交到 Git 仓库。
+              </li>
+              <li>
+                <strong className="text-white">低频控频防风控</strong>
+                ：历史行程与月报已持久化缓存，不再重复拉取；日常车况轮询建议保持低频（白天 ≥ 60 分钟 / 夜间 ≥ 120 分钟）。
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
       {notice && (
         <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/40 px-4 py-3 text-sm text-cyan-200">
           {notice}
+        </div>
+      )}
+
+      {liveStatus && (
+        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-xs sm:grid-cols-4">
+          <div>
+            <div className="text-slate-400">本地缓存行程</div>
+            <div className="mt-1 text-base font-semibold text-white">
+              {liveStatus.cached_journey_months} 个月 · {liveStatus.total_trips} 笔
+            </div>
+          </div>
+          <div>
+            <div className="text-slate-400">已缓存月度报告</div>
+            <div className="mt-1 text-base font-semibold text-emerald-300">
+              {liveStatus.cached_report_months} 个月（不再重复请求）
+            </div>
+          </div>
+          <div>
+            <div className="text-slate-400">已同步换电订单</div>
+            <div className="mt-1 text-base font-semibold text-cyan-300">
+              {liveStatus.total_orders} 笔（增量拉取）
+            </div>
+          </div>
+          <div>
+            <div className="text-slate-400">车况轮询频率</div>
+            <div className="mt-1 text-base font-semibold text-slate-200">
+              白天 {pollDay}m / 夜间 {pollNight}m
+            </div>
+          </div>
         </div>
       )}
 
@@ -110,8 +187,8 @@ export function SyncPage() {
             <h2 className="font-semibold text-white">一键导入 .har 抓包文件（推荐）</h2>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-400">
-            在手机抓包刷新蔚来 App「爱车」与「换电订单」页后导出 .har 文件。系统仅在内存中提取{' '}
-            <code className="text-cyan-300">icar.nio.com</code> 与订单接口 URL 及 Bearer Token，解析后立即丢弃原始文件。
+            在手机抓包刷新蔚来 App「爱车」「行程」与「服务订单」页后导出 .har 文件。系统仅在内存中提取{' '}
+            <code className="text-cyan-300">icar.nio.com</code> 与订单/行程接口配置及数据，解析后立即丢弃原始文件。
           </p>
           <div className="mt-4 flex items-center gap-3">
             <button
@@ -127,20 +204,20 @@ export function SyncPage() {
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="flex items-center gap-2 text-amber-300">
             <Database className="h-5 w-5" />
-            <h2 className="font-semibold text-white">演示数据管理</h2>
+            <h2 className="font-semibold text-white">演示数据与重置管理</h2>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-400">
-            首次体验可一键加载 90 天 NIO ES6 演示数据（含 5 座换电站峰平谷电价与 18 笔含券换电账单）；准备导入自己真实数据时，可一键清空。
+            默认启动为空库，不会自动写入演示数据。如需体验演示数据或重置当前业务数据，请使用下方高危操作（均需二次确认）。
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
-              onClick={handleSeedDemo}
-              className="rounded-lg bg-slate-800 px-4 py-2 text-xs font-medium text-white hover:bg-slate-700"
+              onClick={() => setPendingDangerAction('seed')}
+              className="rounded-lg border border-amber-500/40 bg-amber-950/30 px-4 py-2 text-xs font-medium text-amber-200 hover:bg-amber-950/60"
             >
               重置并加载演示数据
             </button>
             <button
-              onClick={handleClearDemo}
+              onClick={() => setPendingDangerAction('clear')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/30 px-4 py-2 text-xs font-medium text-rose-300 hover:bg-rose-950/60"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -150,14 +227,50 @@ export function SyncPage() {
         </div>
       </div>
 
-      {/* Security Warning */}
-      <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 text-xs text-amber-200/90">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-        <div>
-          <span className="font-semibold text-amber-300">安全提示：</span>
-          Bearer Token 等同于你的蔚来 App 登录凭证。nio-mate 仅做只读查询，请务必仅部署在个人电脑或内网 NAS 上，切勿公网裸奔暴露。
+      {/* Double-Confirmation Modal for Destructive Actions */}
+      {pendingDangerAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-rose-500/40 bg-slate-900 p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="rounded-xl bg-rose-500/20 p-2 text-rose-300">
+                <ShieldAlert className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-white">
+                  {pendingDangerAction === 'seed' ? '确认重置并加载演示数据？' : '确认清空全部业务数据？'}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                  {pendingDangerAction === 'seed'
+                    ? '此操作会先清空你当前已同步的全部真实车辆档案、换电订单、历史行程与智驾月报，再写入 90 天模拟演示数据（不可撤销；同步接口配置会保留）。'
+                    : '此操作会永久清空全部车辆档案、换电订单、历史行程与智驾月报数据（不可撤销；同步接口配置会保留）。'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={dangerBusy}
+                onClick={() => setPendingDangerAction(null)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={dangerBusy}
+                onClick={executeDangerAction}
+                className="rounded-lg bg-rose-500 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-400 disabled:opacity-50"
+              >
+                {dangerBusy
+                  ? '处理中...'
+                  : pendingDangerAction === 'seed'
+                    ? '确认重置并加载演示'
+                    : '确认永久清空'}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Manual Config Form */}
       <form

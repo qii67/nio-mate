@@ -4,12 +4,15 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
+    JourneyTrip,
+    MonthlyVehicleReport,
     OdometerSnapshot,
     StationTariffRule,
     SwapOrder,
     SwapStation,
     SyncLog,
     Vehicle,
+    VehicleProfile,
 )
 
 
@@ -226,6 +229,9 @@ async def seed_demo_data(db: AsyncSession, force: bool = False) -> dict[str, int
 
 
 async def clear_business_data(db: AsyncSession) -> None:
+    await db.execute(delete(JourneyTrip))
+    await db.execute(delete(MonthlyVehicleReport))
+    await db.execute(delete(VehicleProfile))
     await db.execute(delete(SwapOrder))
     await db.execute(delete(OdometerSnapshot))
     await db.execute(delete(StationTariffRule))

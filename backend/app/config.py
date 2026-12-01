@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     app_name: str = "nio-mate"
     database_url: str = "sqlite+aiosqlite:///./data/nio_mate.db"
-    auto_seed_demo: bool = True
+    auto_seed_demo: bool = False
     enable_scheduler: bool = True
     cors_origins: str = "http://localhost:5173,http://localhost:8080,http://127.0.0.1:5173,http://127.0.0.1:8080"
 

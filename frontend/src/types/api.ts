@@ -17,6 +17,8 @@ export interface MonthlyCostPoint {
   saved_amount: number;
   original_cost_per_km: number | null;
   actual_cost_per_km: number | null;
+  avg_kwh_per_100km: number | null;
+  avg_outside_temp: number | null;
 }
 
 export interface CostPerKmSummary {
@@ -172,4 +174,116 @@ export interface CsvImportResult {
   updated: number;
   skipped: number;
   errors: string[];
+}
+
+export interface VehicleLiveStatus {
+  vehicle_name: string | null;
+  vehicle_model: string | null;
+  vehicle_platform: string | null;
+  vehicle_image_url: string | null;
+  ownership_days: number | null;
+  odometer_km: number;
+  soc_percent: number | null;
+  remaining_range_km: number | null;
+  remaining_actual_range_km: number | null;
+  last_synced_at: string | null;
+  vampire_drain_pct_per_day: number | null;
+  inside_temp: number | null;
+  outside_temp: number | null;
+  ac_on: boolean | null;
+  locked: boolean | null;
+  all_doors_closed: boolean | null;
+  all_windows_closed: boolean | null;
+  connected: boolean | null;
+  defender_mode: boolean | null;
+  fota_version: string | null;
+  tyre_fl: number | null;
+  tyre_fr: number | null;
+  tyre_rl: number | null;
+  tyre_rr: number | null;
+  cached_journey_months: number;
+  cached_report_months: number;
+  total_trips: number;
+  total_orders: number;
+}
+
+export interface TopSwapStationItem {
+  station_name: string;
+  order_count: number;
+  total_amount: number;
+  avg_amount: number;
+}
+
+export interface HourlySwapBucket {
+  hour: number;
+  label: string;
+  count: number;
+  total_amount: number;
+}
+
+export interface SwapHabitsResponse {
+  total_orders: number;
+  avg_km_per_swap: number | null;
+  top_stations: TopSwapStationItem[];
+  hourly_distribution: HourlySwapBucket[];
+}
+
+export interface MonthlyNopPoint {
+  month: string;
+  total_mileage: number;
+  nop_mileage: number;
+  nop_freeway_mileage: number;
+  nop_urban_mileage: number;
+  nop_ratio_pct: number;
+  zero_touch_trip_count: number;
+  rapid_acceleration: number;
+  rapid_deceleration: number;
+  rapid_swerve: number;
+  avg_kilo_energy: number | null;
+  avg_outside_temp: number | null;
+}
+
+export interface NopDrivingResponse {
+  total_mileage: number;
+  total_nop_mileage: number;
+  nop_ratio_pct: number;
+  nop_freeway_mileage: number;
+  nop_urban_mileage: number;
+  zero_touch_trips: number;
+  rapid_events_total: number;
+  monthly: MonthlyNopPoint[];
+}
+
+export interface VisitedCityItem {
+  city: string;
+  trip_count: number;
+  total_km: number;
+  last_visited: string;
+}
+
+export interface JourneyTrip {
+  id: number;
+  trip_id: string;
+  month: string;
+  start_time: string;
+  end_time: string;
+  distance_km: number;
+  duration_min: number;
+  avg_speed: number;
+  max_speed: number;
+  start_city: string;
+  start_address: string;
+  end_city: string;
+  end_address: string;
+  rapid_acceleration: number;
+  rapid_deceleration: number;
+  rapid_swerve: number;
+}
+
+export interface TripsSummaryResponse {
+  total_trips: number;
+  total_cities: number;
+  available_months: string[];
+  cities: VisitedCityItem[];
+  trips: JourneyTrip[];
 }

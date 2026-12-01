@@ -2,13 +2,17 @@ import type {
   CostPerKmSummary,
   CsvImportResult,
   HarExtractResult,
+  NopDrivingResponse,
   StationHistoryComparisonResponse,
   StationTariffComparisonResponse,
+  SwapHabitsResponse,
   SwapOrder,
   SwapStation,
   SyncConfig,
   SyncLog,
+  TripsSummaryResponse,
   Vehicle,
+  VehicleLiveStatus,
 } from '../types/api';
 
 const BASE = '/api/v1';
@@ -47,6 +51,16 @@ export const api = {
 
   getCostPerKm: (params: { start_date?: string; end_date?: string; energy_type?: string }) =>
     request<CostPerKmSummary>(`/analytics/cost-per-km${qs(params)}`),
+
+  getVehicleStatus: () => request<VehicleLiveStatus>('/analytics/vehicle-status'),
+
+  getSwapHabits: () => request<SwapHabitsResponse>('/analytics/swap-habits'),
+
+  getNopAndDriving: (params: { start_month?: string; end_month?: string }) =>
+    request<NopDrivingResponse>(`/analytics/nop-and-driving${qs(params)}`),
+
+  getTrips: (params: { month?: string; city?: string; min_distance_km?: number; limit?: number }) =>
+    request<TripsSummaryResponse>(`/analytics/trips${qs(params)}`),
 
   getCheapestStationsHistory: (params: {
     start_date?: string;

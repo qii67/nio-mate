@@ -15,6 +15,7 @@ import type {
   StationTariffComparisonResponse,
   SwapStation,
 } from '../types/api';
+import { DARK_BAR_CURSOR, DARK_TOOLTIP_CONTENT_STYLE } from '../utils/chartLayout';
 
 type TabMode = 'history' | 'tariff';
 
@@ -39,7 +40,6 @@ export function StationsPage() {
   // History comparison state
   const [startHour, setStartHour] = useState(0);
   const [endHour, setEndHour] = useState(24);
-  const [basis, setBasis] = useState<'original' | 'actual'>('original');
   const [historyData, setHistoryData] = useState<StationHistoryComparisonResponse | null>(null);
 
   // Tariff planning state
@@ -63,7 +63,7 @@ export function StationsPage() {
     const res = await api.getCheapestStationsHistory({
       start_hour: startHour,
       end_hour: endHour,
-      basis,
+      basis: 'original',
     });
     setHistoryData(res);
   }
@@ -87,7 +87,7 @@ export function StationsPage() {
 
   useEffect(() => {
     if (tab === 'history') loadHistory();
-  }, [tab, startHour, endHour, basis]);
+  }, [tab, startHour, endHour]);
 
   useEffect(() => {
     if (tab === 'tariff') loadTariffs();
@@ -145,50 +145,28 @@ export function StationsPage() {
       {tab === 'history' ? (
         <div className="space-y-5">
           {/* Filters */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <Clock className="h-4 w-4 text-cyan-400" />
-              <span className="text-sm text-slate-300">时段筛选：</span>
-              {HOUR_PRESETS.map((p) => {
-                const active = startHour === p.start && endHour === p.end;
-                return (
-                  <button
-                    key={p.label}
-                    onClick={() => {
-                      setStartHour(p.start);
-                      setEndHour(p.end);
-                    }}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                      active
-                        ? 'bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/50'
-                        : 'bg-slate-800/80 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-slate-400">排序口径：</span>
-              <button
-                onClick={() => setBasis('original')}
-                className={`rounded-lg px-3 py-1 text-xs font-medium ${
-                  basis === 'original' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
-                }`}
-              >
-                按原价单度电
-              </button>
-              <button
-                onClick={() => setBasis('actual')}
-                className={`rounded-lg px-3 py-1 text-xs font-medium ${
-                  basis === 'actual' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
-                }`}
-              >
-                按实付单度电
-              </button>
-            </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+            <Clock className="h-4 w-4 text-cyan-400" />
+            <span className="text-sm text-slate-300">时段筛选：</span>
+            {HOUR_PRESETS.map((p) => {
+              const active = startHour === p.start && endHour === p.end;
+              return (
+                <button
+                  key={p.label}
+                  onClick={() => {
+                    setStartHour(p.start);
+                    setEndHour(p.end);
+                  }}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                    active
+                      ? 'bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/50'
+                      : 'bg-slate-800/80 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* Winner Banner */}
@@ -211,20 +189,11 @@ export function StationsPage() {
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-6">
-                  <div>
-                    <div className="text-xs text-slate-400">原价均价</div>
-                    <div className="text-2xl font-bold text-amber-300">
-                      ¥{historyData.cheapest.avg_original_price_per_kwh.toFixed(3)}
-                      <span className="text-xs font-normal text-slate-400">/度</span>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-slate-400">实付均价</div>
-                    <div className="text-2xl font-bold text-emerald-300">
-                      ¥{historyData.cheapest.avg_actual_price_per_kwh.toFixed(3)}
-                      <span className="text-xs font-normal text-slate-400">/度</span>
-                    </div>
+                <div>
+                  <div className="text-xs text-slate-400">单度电均价</div>
+                  <div className="text-2xl font-bold text-emerald-300">
+                    ¥{historyData.cheapest.avg_original_price_per_kwh.toFixed(3)}
+                    <span className="text-xs font-normal text-slate-400">/度</span>
                   </div>
                 </div>
               </div>
@@ -252,17 +221,12 @@ export function StationsPage() {
                         stroke="#cbd5e1"
                         fontSize={11}
                       />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#0f172a',
-                          borderColor: '#334155',
-                          borderRadius: '0.75rem',
-                        }}
-                      />
+                      <Tooltip cursor={DARK_BAR_CURSOR} contentStyle={DARK_TOOLTIP_CONTENT_STYLE} />
                       <Bar
-                        dataKey={basis === 'original' ? 'avg_original_price_per_kwh' : 'avg_actual_price_per_kwh'}
-                        name={basis === 'original' ? '原价均价 (元/kWh)' : '实付均价 (元/kWh)'}
-                        fill={basis === 'original' ? '#f59e0b' : '#10b981'}
+                        dataKey="avg_original_price_per_kwh"
+                        name="单度电均价 (元/kWh)"
+                        fill="#06b6d4"
+                        maxBarSize={28}
                         radius={[0, 6, 6, 0]}
                       />
                     </BarChart>
@@ -277,10 +241,8 @@ export function StationsPage() {
                       <th className="px-4 py-3">排名</th>
                       <th className="px-4 py-3">换电站</th>
                       <th className="px-4 py-3 text-right">次数</th>
-                      <th className="px-4 py-3 text-right">原价单度电</th>
-                      <th className="px-4 py-3 text-right">实付单度电</th>
-                      <th className="px-4 py-3 text-right">单次原价均值</th>
-                      <th className="px-4 py-3 text-right">单次实付均值</th>
+                      <th className="px-4 py-3 text-right">单度电均价</th>
+                      <th className="px-4 py-3 text-right">单次均值</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70">
@@ -289,17 +251,11 @@ export function StationsPage() {
                         <td className="px-4 py-3 font-semibold text-slate-300">#{idx + 1}</td>
                         <td className="px-4 py-3 font-medium text-white">{st.station_name}</td>
                         <td className="px-4 py-3 text-right text-slate-300">{st.order_count}</td>
-                        <td className="px-4 py-3 text-right font-semibold text-amber-300">
+                        <td className="px-4 py-3 text-right font-semibold text-cyan-300">
                           ¥{st.avg_original_price_per_kwh.toFixed(3)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-semibold text-emerald-300">
-                          ¥{st.avg_actual_price_per_kwh.toFixed(3)}
                         </td>
                         <td className="px-4 py-3 text-right text-slate-300">
                           ¥{st.avg_order_original_amount.toFixed(2)}
-                        </td>
-                        <td className="px-4 py-3 text-right text-slate-300">
-                          ¥{st.avg_order_actual_amount.toFixed(2)}
                         </td>
                       </tr>
                     ))}

@@ -146,3 +146,71 @@ class SyncLog(Base):
     message: Mapped[str] = mapped_column(String(500), nullable=False, default="")
     records_affected: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now, index=True)
+
+
+class MonthlyVehicleReport(Base):
+    __tablename__ = "monthly_vehicle_reports"
+    __table_args__ = (UniqueConstraint("vehicle_id", "month", name="uq_monthly_report_vehicle_month"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    month: Mapped[str] = mapped_column(String(7), nullable=False, index=True)  # YYYY-MM
+    total_mileage: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    total_energy: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    charge_energy: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    avg_kilo_energy: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    min_kilo_energy: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    avg_outside_temp: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    nop_mileage: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    nop_freeway_mileage: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    nop_urban_mileage: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    nop_duration_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    zero_touch_trip_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rapid_acceleration: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rapid_deceleration: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rapid_swerve: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    swap_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    charge_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_speed: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    total_driving_time_min: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
+
+
+class JourneyTrip(Base):
+    __tablename__ = "journey_trips"
+    __table_args__ = (UniqueConstraint("trip_id", name="uq_journey_trips_trip_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    trip_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    month: Mapped[str] = mapped_column(String(7), nullable=False, index=True)
+    start_time: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+    end_time: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    distance_km: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    duration_min: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    avg_speed: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    max_speed: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    start_city: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    start_address: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    end_city: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    end_address: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    rapid_acceleration: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rapid_deceleration: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rapid_swerve: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class VehicleProfile(Base):
+    __tablename__ = "vehicle_profiles"
+    __table_args__ = (UniqueConstraint("vehicle_id", name="uq_vehicle_profiles_vehicle_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    nio_vehicle_id: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    display_name: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    model_type: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    model_desc: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    platform: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    image_url: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    prod_date: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    activated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
