@@ -1,0 +1,43 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nio-mate-backend
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - DATABASE_URL=${DATABASE_URL:-sqlite+aiosqlite:////app/data/nio_mate.db}
+      - AUTO_SEED_DEMO=${AUTO_SEED_DEMO:-false}
+      - ENABLE_SCHEDULER=${ENABLE_SCHEDULER:-true}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+    volumes:
+      - ./data:/app/data
+    expose:
+      - "8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nio-mate-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+# Optional PostgreSQL service (uncomment and set DATABASE_URL in .env to use)
+#  postgres:
+#    image: postgres:16-alpine
+#    container_name: nio-mate-postgres
+#    restart: unless-stopped
+#    environment:
+#      POSTGRES_USER: nio
+#      POSTGRES_PASSWORD: nio_password
+#      POSTGRES_DB: nio_mate
+#    volumes:
+#      - pg_data:/var/lib/postgresql/data
+#
+#volumes:
+#  pg_data:
